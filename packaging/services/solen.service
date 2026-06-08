@@ -1,0 +1,13 @@
+[Unit]
+Description=Solen Endpoint ML Agent
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -m apps.agent.solen_agent.cli --interval 600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,58 @@
+# Local-development stack. For production, use the Helm chart (planned —
+# see docs/UPGRADE_PLAN.md Phase 3 follow-ups).
+#
+# Postgres is intentionally NOT published to the host. It's only reachable
+# from the backend container via the internal `db` hostname. If you need
+# to inspect the DB from your host, uncomment the `ports` block on the `db`
+# service or use `docker compose exec db psql -U solen solen`.
+#
+# Credentials default to `solen/solen` for convenience but can be overridden
+# via a `.env` file in this directory (POSTGRES_PASSWORD, etc.).
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-solen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-solen}
+      POSTGRES_DB: ${POSTGRES_DB:-solen}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-solen} -d ${POSTGRES_DB:-solen}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-solen}:${POSTGRES_PASSWORD:-solen}@db:5432/${POSTGRES_DB:-solen}
+      SOLEN_DEFAULT_ORG_TOKEN: ${SOLEN_DEFAULT_ORG_TOKEN:-}
+      SOLEN_DEFAULT_ORG_NAME: ${SOLEN_DEFAULT_ORG_NAME:-Default Org}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-solen}:${POSTGRES_PASSWORD:-solen}@db:5432/${POSTGRES_DB:-solen}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

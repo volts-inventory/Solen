@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      The Content-Security-Policy and referrer <meta> tags are injected into
+      the PRODUCTION build only, via the cspMeta() plugin in vite.config.ts.
+      They are deliberately NOT shipped here as static markup because the dev
+      server reuses this index.html, and the strict script-src/connect-src
+      directives would block Vite's React-Refresh inline preamble and the HMR
+      websocket — breaking hot reload. See vite.config.ts for the directives.
+    -->
+    <title>Solen Console</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

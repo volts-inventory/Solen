@@ -1,0 +1,8 @@
+# Runtime dependencies for the Solen agent.
+# Use range pins (>=, <next-major) so security patches land automatically;
+# pyproject.toml is the source of truth for editable installs.
+psutil>=5.9.8,<6
+requests>=2.32,<3
+pydantic>=2.5,<3
+pydantic-settings>=2.1,<3
+prometheus_client>=0.20,<1

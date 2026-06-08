@@ -1,0 +1,111 @@
+# Repo-root tool configuration.
+# Per-package metadata lives in apps/agent/pyproject.toml and apps/backend/pyproject.toml.
+# This file holds shared linter / formatter / type-checker / test-runner config so that
+# `ruff check .`, `ruff format .`, `mypy`, and `pytest` all behave consistently from the
+# repo root.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [
+    "build",
+    "dist",
+    "*.egg-info",
+    ".venv",
+    "apps/backend/migrations/versions",
+]
+
+[tool.ruff.lint]
+# Phase 1 keeps the ruleset pragmatic: pycodestyle + pyflakes + isort + bugbear.
+# Phase 2 of UPGRADE_PLAN.md will turn on S/SIM/UP/RUF as the agent runtime is
+# refactored (the existing code has 70+ bare `except: pass` blocks that are
+# tracked as a separate cleanup workstream).
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # pyflakes
+    "I",  # isort
+    "B",  # flake8-bugbear
+]
+ignore = [
+    "E501",  # line length handled by formatter
+    "B008",  # FastAPI Depends() defaults are intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"scenarios/**" = ["S"]
+"training/**" = ["S"]
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+no_implicit_optional = true
+exclude = [
+    "build/",
+    "dist/",
+    "apps/backend/migrations/versions/",
+]
+
+# Strictness ramps up incrementally as modules adopt full type annotations.
+# Both module names are listed: editable install resolves to `solen_agent.core.*`,
+# while running mypy against the path resolves to `apps.agent.solen_agent.core.*`.
+[[tool.mypy.overrides]]
+module = [
+    "solen_agent.core.*",
+    "apps.agent.solen_agent.core.*",
+]
+disallow_untyped_defs = true
+strict_equality = true
+
+# Phase 2 will progressively type-annotate runtime, collect, etc. Until then
+# silence import-follow errors when checking `core` so the green gate isn't
+# polluted by yet-to-be-typed modules.
+[[tool.mypy.overrides]]
+module = [
+    "solen_agent.runtime.*",
+    "solen_agent.collect.*",
+    "solen_agent.data_sources.*",
+    "apps.agent.solen_agent.runtime.*",
+    "apps.agent.solen_agent.collect.*",
+    "apps.agent.solen_agent.data_sources.*",
+]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+# Tests reference modules via the path-based dotted name `apps.agent.solen_agent.*`
+# (and patch with the same prefix). Putting the repo root on sys.path lets that
+# resolve via implicit namespace packages without rewriting every import.
+pythonpath = ["."]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+]
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["apps/agent/solen_agent", "apps/backend/app"]
+omit = ["*/migrations/*", "*/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
